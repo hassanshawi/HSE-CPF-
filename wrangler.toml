@@ -1,6 +1,7 @@
 name = "safety-register"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
+keep_vars = true
 
 [assets]
 directory = "./public"
@@ -8,3 +9,8 @@ directory = "./public"
 [[kv_namespaces]]
 binding = "REG"
 id = "3ccd73595a91486fbba9576e507be7ef"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hse-db"
+database_id = "631ce42f-eb2e-4f69-a519-3e3130075a9f"
