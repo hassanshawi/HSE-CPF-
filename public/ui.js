@@ -44,11 +44,11 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  const anchor=$("#rl");if(!anchor)return;
  const sh=document.createElement("button");sh.className="btn g";sh.id="shr";sh.textContent="Share";
- sh.onclick=async()=>{const d={title:"HSE - CPF",text:"Safety Equipment Register – CPF",url:location.origin};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);toast&&toast("Link copied")}}catch(e){}};
+ sh.onclick=async()=>{const d={title:"Emergency Equipment",text:"Emergency Equipment – CPF",url:location.origin};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);toast&&toast("Link copied")}}catch(e){}};
  anchor.after(sh);
  if(standalone)return;
  let dp=null;const ib=document.createElement("button");ib.className="btn";ib.id="inst";ib.textContent="⬇ Install app";ib.style.display="none";sh.after(ib);
- const box=document.createElement("div");box.id="ins";box.innerHTML=`<div class="bx"><h3>Install HSE - CPF on iPhone / iPad</h3><ol><li>Open this page in <b>Safari</b></li><li>Tap the <b>Share</b> button <b>⎙</b></li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol><button class="btn s" id="insx">Got it</button></div>`;document.body.appendChild(box);
+ const box=document.createElement("div");box.id="ins";box.innerHTML=`<div class="bx"><h3>Install Emergency Equipment on iPhone / iPad</h3><ol><li>Open this page in <b>Safari</b></li><li>Tap the <b>Share</b> button <b>⎙</b></li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol><button class="btn s" id="insx">Got it</button></div>`;document.body.appendChild(box);
  $("#insx").onclick=()=>box.classList.remove("on");box.onclick=e=>{if(e.target==box)box.classList.remove("on")};
  addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.style.display=""});
  addEventListener("appinstalled",()=>{ib.style.display="none";dp=null});
@@ -56,21 +56,19 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
  ib.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;ib.style.display="none"}else box.classList.add("on")};
 })();
 
-/* ---- v2: safety banner, backup / restore, change password ---- */
-window.freshBanner=()=>{let b=$("#fresh");if(!b){b=document.createElement("div");b.id="fresh";$("#ban").before(b)}
- b.style.display=window.FRESH?"block":"none";
- b.textContent=can?"⚠ Empty data store: you are seeing the original sample data, not your saved data. Do not edit. On the computer run deploy again (it reconnects your data automatically), then reload.":"⚠ Sample data is shown. Ask the administrator to check the data store."};
-(()=>{const dlg=$("#xd");if(!dlg)return;const fm=dlg.querySelector(".fm")||dlg;
- const xl=$("#xl");if(xl)xl.textContent="Tools ▾";const h=fm.querySelector("h3");if(h)h.textContent="Excel & Backup";
- const a=document.createElement("div");a.id="adm";
- a.innerHTML=`<h4>Backup & security (admin)</h4><button class="btn s" id="bkd">Download backup (.json)</button><label>Restore from a backup file<input type="file" id="bkf" accept=".json,application/json"></label><label>Restore from automatic daily backup<select id="bks"></select></label><button class="btn s" id="bkr">Restore selected daily backup</button><button class="btn s" id="pwc">Change admin password</button>`;
- fm.appendChild(a);const xc=$("#xc");if(xc)fm.appendChild(xc);
- const sync=async()=>{a.classList.toggle("on",!!can);if(!can)return;try{const r=await API("GET","/api/backups");$("#bks").innerHTML=r.names.map(n=>`<option>${esc(n)}</option>`).join("")||"<option value=''>(none yet)</option>"}catch(e){}};
- if(xl)xl.addEventListener("click",sync);
- $("#bkd").onclick=async()=>{try{const r=await API("GET","/api/backup"),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,1)],{type:"application/json"}));l.download="HSE-CPF-backup-"+fd(today())+".json";document.body.appendChild(l);l.click();l.remove();toast("Backup downloaded")}catch(e){toast("Backup failed: "+(e.message||e))}};
- const restore=async(body,label)=>{if(!confirm("Replace ALL current data with "+label+"?\nA safety copy of the current data is kept automatically."))return;try{const r=await API("POST","/api/restore",body);VER=r.ver;await load();$("#xd").close();toast("Restored "+r.count+" items")}catch(e){toast("Restore failed: "+(e.message||e))}};
- $("#bkf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());await restore({items:j.items||j},"the file "+f.name)}catch(x){toast("Not a valid backup file")}};
- $("#bkr").onclick=()=>{const n=$("#bks").value;if(n)restore({name:n},"the backup of "+n)};
- $("#pwc").onclick=async()=>{const c=prompt("Current password:");if(!c)return;const n=prompt("New password (at least 8 characters):");if(!n)return;if(n!==prompt("Type the new password again:"))return toast("Passwords do not match");
-  try{const r=await API("POST","/api/password",{current:c,next:n});PW=r.token;LS.set("sep_pw",PW);toast("Password changed")}catch(e){toast(e.message||"Failed")}};
-})();
+/* ---- photo for the edit form: take a photo with the camera, or pick a file ---- */
+window.PF=null;
+const pvSet=src=>{$("#pv").innerHTML=src?`<img src="${src}" alt="">`:`<span>No photo yet</span>`};
+function setPF(f){window.PF=f||null;if(f)pvSet(URL.createObjectURL(f))}
+const _oe=openEdit;openEdit=function(i){_oe(i);window.PF=null;$("#eCam").value="";$("#eP").value="";pvSet(i&&photo(i)?photo(i):"")};
+$("#bFile").onclick=()=>$("#eP").click();
+$("#eP").onchange=e=>setPF(e.target.files[0]);
+$("#eCam").onchange=e=>setPF(e.target.files[0]);
+const cm=document.createElement("dialog");cm.id="cm";cm.innerHTML=`<video id="cmv" autoplay playsinline muted></video><div class="cb"><button type="button" class="btn s" id="cmx">Cancel</button><button type="button" class="btn" id="cms">● Capture</button><button type="button" class="btn s" id="cmf">⟲ Flip</button></div>`;document.body.appendChild(cm);
+let stream=null,facing="environment";
+const stopCam=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
+async function startCam(){stopCam();try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920}},audio:false});$("#cmv").srcObject=stream}catch(e){cm.close();toast("Camera not available – choose a file instead");$("#eP").click()}}
+$("#bCam").onclick=()=>{if(matchMedia("(pointer:coarse)").matches||!navigator.mediaDevices?.getUserMedia)$("#eCam").click();else{cm.showModal();startCam()}};
+$("#cmf").onclick=()=>{facing=facing=="environment"?"user":"environment";startCam()};
+$("#cmx").onclick=()=>{stopCam();cm.close()};cm.addEventListener("close",stopCam);
+$("#cms").onclick=()=>{const v=$("#cmv");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{setPF(new File([b],"photo.jpg",{type:"image/jpeg"}));stopCam();cm.close()},"image/jpeg",.9)};

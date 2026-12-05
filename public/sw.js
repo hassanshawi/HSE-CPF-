@@ -1,5 +1,5 @@
-// HSE - CPF service worker: fast start + read-only offline fallback
-const V = "hse-cpf-v2", SHELL = ["/", "/ui.css", "/ui.js", "/manifest.webmanifest", "/assets/map.jpg", "/icons/icon-192.png", "/icons/logo.png"];
+// Emergency Equipment service worker: fast start + read-only offline fallback
+const V = "emergency-eq-v2", SHELL = ["/", "/ui.css", "/ui.js", "/manifest.webmanifest", "/assets/map.jpg", "/icons/icon-192.png", "/icons/logo.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 const put = (req, res) => { if (res && res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(req, c)); } return res; };
