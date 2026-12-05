@@ -1,7 +1,7 @@
 /* Details panel (draggable / resizable) + photo lightbox. Loaded after the main script. */
 const thumb=i=>{const p=photo(i);return `<div class="ph" ${p?`data-z="${esc(p)}" data-t="${esc(i.type+" – "+i.loc)}"`:""}>${p?`<img src="${esc(p)}" alt="" loading="lazy">`:""}</div>`};
-function itemHTML(i,btn=true){const c=calc(i),p=photo(i);
-return `<div class="it"><div class="ph big" ${p?`data-z="${esc(p)}" data-t="${esc(i.type+" – "+i.loc)}"`:""}>${p?`<img src="${esc(p)}" alt="${esc(i.type)}" loading="lazy"><span class="zm">⤢ Enlarge</span>`:"No photo"}</div><div class="info"><b>${esc(i.type)}</b> · ${esc(i.loc||"no location")} <span class="note">#${i.n}</span><br>${pill(i.cond)} ${pill(c.st)}<br><span class="note">Last: ${fmt(i.last)} · Next due: ${fmt(c.next)}</span>${i.comment&&i.comment!="N/A"?`<br>${esc(i.comment)}`:""}${btn&&can?`<br><button class="btn s" data-e="${i.id}" style="margin-top:8px">Edit</button>`:""}</div></div>`}
+function itemHTML(i,btn=true){const p=photo(i);
+return `<div class="it"><div class="ph big" ${p?`data-z="${esc(p)}" data-t="${esc(i.type+" – "+i.loc)}"`:""}>${p?`<img src="${esc(p)}" alt="${esc(i.type)}" loading="lazy"><span class="zm">⤢ Enlarge</span>`:"No photo"}</div><div class="info"><b>${esc(i.type)}</b> · ${esc(i.loc||"no location")} <span class="note">#${i.n}</span><br>${pill(i.cond)}<br><span class="note">Last: ${fmt(i.last)}</span>${i.comment&&i.comment!="N/A"?`<br>${esc(i.comment)}`:""}${btn&&can?`<br><button class="btn s" data-e="${i.id}" style="margin-top:8px">Edit</button>`:""}</div></div>`}
 
 const mob=()=>matchMedia("(max-width:900px)").matches;
 function closePanel(){$("#sh").classList.remove("on")}
@@ -65,10 +65,10 @@ $("#bFile").onclick=()=>$("#eP").click();
 $("#eP").onchange=e=>setPF(e.target.files[0]);
 $("#eCam").onchange=e=>setPF(e.target.files[0]);
 const cm=document.createElement("dialog");cm.id="cm";cm.innerHTML=`<video id="cmv" autoplay playsinline muted></video><div class="cb"><button type="button" class="btn s" id="cmx">Cancel</button><button type="button" class="btn" id="cms">● Capture</button><button type="button" class="btn s" id="cmf">⟲ Flip</button></div>`;document.body.appendChild(cm);
-let stream=null,facing="environment";
+let stream=null,facing="environment",camCb=null;
 const stopCam=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
 async function startCam(){stopCam();try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920}},audio:false});$("#cmv").srcObject=stream}catch(e){cm.close();toast("Camera not available – choose a file instead");$("#eP").click()}}
-$("#bCam").onclick=()=>{if(matchMedia("(pointer:coarse)").matches||!navigator.mediaDevices?.getUserMedia)$("#eCam").click();else{cm.showModal();startCam()}};
+$("#bCam").onclick=()=>{camCb=null;if(matchMedia("(pointer:coarse)").matches||!navigator.mediaDevices?.getUserMedia)$("#eCam").click();else{cm.showModal();startCam()}};
 $("#cmf").onclick=()=>{facing=facing=="environment"?"user":"environment";startCam()};
 $("#cmx").onclick=()=>{stopCam();cm.close()};cm.addEventListener("close",stopCam);
-$("#cms").onclick=()=>{const v=$("#cmv");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{setPF(new File([b],"photo.jpg",{type:"image/jpeg"}));stopCam();cm.close()},"image/jpeg",.9)};
+$("#cms").onclick=()=>{const v=$("#cmv");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{(camCb||setPF)(new File([b],"photo.jpg",{type:"image/jpeg"}));stopCam();cm.close()},"image/jpeg",.9)};
