@@ -56,6 +56,7 @@ const gs=(fn,pw,a,b)=>({getAll:()=>API("GET","/api/items"),getVer:()=>API("GET",
 let ME=null,CAS=[],NOTIFS=[],UNREAD=0,TEAMS={},can=false,PW=LS.get("sep_pw")||"",VER=null,ITEMS=[],live=false,view="map",edit=null;
 const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())},U=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)},fd=ms=>new Date(ms).toISOString().slice(0,10),fmt=s=>{if(!s)return"—";const d=new Date(U(s));return d.getUTCDate().toString().padStart(2,"0")+"-"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]+"-"+d.getUTCFullYear()};
 const bad=i=>["Needs Repair","Out of Service","Missing"].includes(i.cond)||!i.loc;
+const DECL=!/[?&]declutter=0/.test(location.search),declK=()=>Math.max(.5,.9/Math.sqrt(window.ZOOM||1));
 const cls=s=>s=="DUE SOON"?"DUEs":s=="NOT INSPECTED"?"NOTs":s.startsWith("CHECK")?"CHECK":s=="Out of Service"?"Out":s=="Needs Repair"?"Needs":s;
 const pill=s=>s?`<span class="pill ${cls(s)}">${esc(s)}</span>`:"";
 const photo=i=>i.photo||PH[i.n]||"";
@@ -64,11 +65,13 @@ function fill(sel,opts,all){sel.innerHTML=(all?`<option>${all}</option>`:"")+opt
 function init(){fill($("#fT"),T.map(t=>t.name),"All Equipment");fill($("#rT"),T.map(t=>t.name),"All Equipment");fill($("#rS"),["Needs action"],"All statuses");fill($("#eT"),T.map(t=>t.name));
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));["map","reg","sum","ca"].forEach(v=>$("#v-"+v).hidden=v!=view);$("#sh").classList.remove("on");render()});
 ["fT","fS","fL","rT","rS"].forEach(id=>$("#"+id).onchange=()=>{$("#sh").classList.remove("on");render()});$("#q").oninput=render;
-let z=1;const zs=d=>{z=Math.min(4,Math.max(1,z+d));$("#mi").style.width=z*100+"%"};$("#zi").onclick=()=>zs(.5);$("#zo").onclick=()=>zs(-.5);
+let z=1;const zs=d=>{z=Math.min(4,Math.max(1,z+d));window.ZOOM=z;$("#mi").style.width=z*100+"%";if(view=="map")rMap()};$("#zi").onclick=()=>zs(.5);$("#zo").onclick=()=>zs(-.5);
 $("#add").onclick=()=>openEdit(null);$("#eN").onclick=()=>$("#dlg").close();$("#eS").onclick=save;$("#eX").onclick=del;$("#xl").onclick=()=>$("#xd").showModal();$("#xc").onclick=()=>$("#xd").close();$("#xe").onclick=exportX;$("#xi").onchange=importX;render()}
 function locList(){return [...new Set([...Object.keys(LOC),...ITEMS.map(i=>i.loc).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
 function groups(list){const by={},ord=[];list.forEach(i=>{if(!LOC[i.loc])return;const k=i.loc+"|"+i.type;if(!by[k]){by[k]={loc:i.loc,type:i.type,items:[],alert:false};ord.push(by[k])}by[k].items.push(i);if(bad(i))by[k].alert=true});
-const kk={};ord.forEach(g=>{const k=kk[g.loc]=(kk[g.loc]??-1)+1;const r=k<5?46:k<15?92:138,j=k-(k<5?0:k<15?5:15),o=j%2?(j+1)/2:-j/2,st=k<5?72:k<15?36:24,[x,y,d]=LOC[g.loc],a=(d+o*st)*Math.PI/180;g.tx=x;g.ty=y;g.ix=Math.max(20,Math.min(904,x+r*Math.cos(a)));g.iy=Math.max(20,Math.min(1273,y+r*Math.sin(a)))});return ord}
+const kk={};ord.forEach(g=>{const k=kk[g.loc]=(kk[g.loc]??-1)+1;const r=k<5?46:k<15?92:138,j=k-(k<5?0:k<15?5:15),o=j%2?(j+1)/2:-j/2,st=k<5?72:k<15?36:24,[x,y,d]=LOC[g.loc],a=(d+o*st)*Math.PI/180;g.tx=x;g.ty=y;g.ix=Math.max(20,Math.min(904,x+r*Math.cos(a)));g.iy=Math.max(20,Math.min(1273,y+r*Math.sin(a)))});
+if(DECL&&window.Declutter){const o=Declutter.layout(ord.map((g,i)=>({id:i,x:g.ix,y:g.iy})),{minDist:40*declK()+12,maxMove:110,iterations:150,pull:.02,obstacles:ord.map((g,i)=>({id:i,x:g.tx,y:g.ty})),obstacleDist:20*declK()+9,bounds:[20,20,904,1273]});ord.forEach((g,i)=>{g.ix=o[i].x;g.iy=o[i].y})}
+return ord}
 function filtered(){const t=$("#fT").value,s=$("#fS").value,l=$("#fL").value;return ITEMS.filter(i=>(t=="All Equipment"||i.type==t)&&(s=="All items"||bad(i))&&(l=="All locations"||i.loc==l))}
 function applyRole(){$("#add").style.display=can?"":"none";$("#imp").style.display=can?"":"none";$("#rl").textContent=ME?(ME.role=="admin"?"Admin · ":"")+ME.name:"View only · Sign in";typeof caApplyRole=="function"&&caApplyRole()}
 function showOne(i){const s=$("#sh");s.innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1;font-size:16px">${esc(i.type)} – ${esc(i.loc)}</b><button class="btn s" id="cl">✕</button></div>`+itemHTML(i,false);s.classList.add("on");$("#cl").onclick=()=>s.classList.remove("on")}
@@ -79,7 +82,7 @@ gs.forEach(g=>h+=`<line x1="${g.tx}" y1="${g.ty}" x2="${g.ix}" y2="${g.iy}" stro
 gs.forEach(g=>h+=`<line x1="${g.tx}" y1="${g.ty}" x2="${g.ix}" y2="${g.iy}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`);
 const l=$("#fL").value;if(l!="All locations"&&LOC[l])h+=`<circle cx="${LOC[l][0]}" cy="${LOC[l][1]}" r="30" fill="none" stroke="#FFB703" stroke-width="5"/>`;
 gs.forEach(g=>h+=`<circle cx="${g.tx}" cy="${g.ty}" r="5.5" fill="#fff" stroke="#0B2545" stroke-width="2.2"/>`);
-gs.forEach((g,n)=>{const c=g.items.length;h+=`<g data-g="${n}" style="cursor:pointer"><image href="${TM[g.type]?.icon||""}" x="${g.ix-20}" y="${g.iy-20}" width="40" height="40"/>${g.alert?`<circle cx="${g.ix+15}" cy="${g.iy-15}" r="6.5" fill="#E53935" stroke="#fff" stroke-width="2"/>`:""}${c>1?`<circle cx="${g.ix+15}" cy="${g.iy+15}" r="9.5" fill="#FFB703" stroke="#0B2545" stroke-width="1.3"/><text x="${g.ix+15}" y="${g.iy+19}" font-size="12" font-weight="700" text-anchor="middle" fill="#0B2545">${c}</text>`:""}<circle cx="${g.ix}" cy="${g.iy}" r="24" fill="transparent"/></g>`});
+gs.forEach((g,n)=>{const c=g.items.length;h+=`<g data-g="${n}" style="cursor:pointer"${DECL?` transform="translate(${g.ix} ${g.iy}) scale(${declK()}) translate(${-g.ix} ${-g.iy})"`:""}><image href="${TM[g.type]?.icon||""}" x="${g.ix-20}" y="${g.iy-20}" width="40" height="40"/>${g.alert?`<circle cx="${g.ix+15}" cy="${g.iy-15}" r="6.5" fill="#E53935" stroke="#fff" stroke-width="2"/>`:""}${c>1?`<circle cx="${g.ix+15}" cy="${g.iy+15}" r="9.5" fill="#FFB703" stroke="#0B2545" stroke-width="1.3"/><text x="${g.ix+15}" y="${g.iy+19}" font-size="12" font-weight="700" text-anchor="middle" fill="#0B2545">${c}</text>`:""}<circle cx="${g.ix}" cy="${g.iy}" r="24" fill="transparent"/></g>`});
 const sv=$("#svg");sv.innerHTML=h;sv.querySelectorAll("[data-g]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();showGroup(gs[+e.dataset.g])});
 $("#cnt").textContent=`${list.length} items · ${gs.length} icons${un?` · ${un} without map location`:""}`;
 $("#lgd").innerHTML=T.map(t=>`<div class="lg"><img src="${t.icon}" alt="">${esc(t.name)}<span>${list.filter(i=>i.type==t.name).length}</span></div>`).join("");}
@@ -119,4 +122,4 @@ const go=()=>login($("#lgp").value,$("#lgu").value);$("#lgb").onclick=go;$("#lgp
 $("#rl").onclick=async()=>{if(ME){if(confirm("Sign out "+ME.name+"?"))await caLogout()}else showLogin("")};
 (async()=>{try{await load()}catch(e){setLive(false,"Cannot reach the server: "+(e.message||e))}})();
 (()=>{const chk=async()=>{if(document.hidden)return;try{const v=await gs("getVer");if(v.ver!=VER)await load();else if(!live)setLive(true)}catch(e){setLive(false,"Connection lost – reconnecting…")}};setInterval(chk,30000);document.addEventListener("visibilitychange",chk)})();
-</script><script src="/ui.js"></script><script src="/ca.js"></script></body></html>
+</script><script src="/declutter.js"></script><script src="/ui.js"></script><script src="/ca.js"></script></body></html>

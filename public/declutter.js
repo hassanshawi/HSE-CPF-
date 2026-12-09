@@ -26,6 +26,7 @@
     var bounds = opts.bounds || null;        // [minX, minY, maxX, maxY]
     var maxMove = opts.maxMove || minDist * 3; // أقصى إزاحة عن الموقع الحقيقي
     var iters = opts.iterations || 40;
+    var obs = opts.obstacles || [], obsDist = opts.obstacleDist || minDist / 2;
     var pull = opts.pull == null ? 0.04 : opts.pull; // شدّ خفيف نحو الموقع الحقيقي
 
     // ترتيب ثابت حتى لا تقفز الأيقونات بين رسمة وأخرى
@@ -57,6 +58,17 @@
             fx[i] -= ux * push; fy[i] -= uy * push; fx[j] += ux * push; fy[j] += uy * push;
             moved = true;
           });
+        }
+      });
+
+      // ابتعاد الأيقونة عن نقاط المواقع الدقيقة (الدوائر البيضاء) الخاصة بغيرها
+      pts.forEach(function (p, i) {
+        for (var o = 0; o < obs.length; o++) {
+          if (obs[o].id === p.id) continue;
+          var ox = p.x - obs[o].x, oy = p.y - obs[o].y, od = Math.sqrt(ox * ox + oy * oy);
+          if (od >= obsDist) continue;
+          if (od < 1e-6) { ox = 1; oy = 0; od = 1; }
+          fx[i] += ox / od * (obsDist - od); fy[i] += oy / od * (obsDist - od); moved = true;
         }
       });
 
