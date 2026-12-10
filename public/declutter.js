@@ -66,9 +66,10 @@
         for (var o = 0; o < obs.length; o++) {
           if (obs[o].id === p.id) continue;
           var ox = p.x - obs[o].x, oy = p.y - obs[o].y, od = Math.sqrt(ox * ox + oy * oy);
-          if (od >= obsDist) continue;
+          var rr = obs[o].r || obsDist;
+          if (od >= rr) continue;
           if (od < 1e-6) { ox = 1; oy = 0; od = 1; }
-          fx[i] += ox / od * (obsDist - od); fy[i] += oy / od * (obsDist - od); moved = true;
+          fx[i] += ox / od * (rr - od); fy[i] += oy / od * (rr - od); moved = true;
         }
       });
 
